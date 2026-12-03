@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+ios/App/Pods
+ios/App/App/public
+.DS_Store
+.netlify

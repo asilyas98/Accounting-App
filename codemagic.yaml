@@ -1,0 +1,63 @@
+# Codemagic: builds the iOS app on a Mac in the cloud and uploads it to TestFlight.
+# One-time setup in Codemagic: connect this repo, add an App Store Connect API key integration
+# (Teams → Integrations → Developer Portal) named "SimpleAI ASC", and create an env group
+# "books_taxes" with VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE, VITE_SITE_URL.
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: SimpleAI ASC
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.simpleai.bookstaxes
+      groups:
+        - books_taxes
+      vars:
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
+        APP_STORE_APPLE_ID: 0000000000   # ← your app's Apple ID from App Store Connect (App Information)
+      node: 20
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+    scripts:
+      - name: Install
+        script: npm ci
+      - name: Build web
+        script: npm run build
+      - name: Add iOS platform (first build only — nothing to run on Windows)
+        script: |
+          if [ ! -d ios ]; then npx cap add ios --packagemanager CocoaPods; fi
+      - name: Sync + icons
+        script: |
+          npx cap sync ios
+          npx @capacitor/assets generate --ios
+      - name: Info.plist settings
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" $PLIST 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Books & Taxes" $PLIST 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Books & Taxes" $PLIST
+          /usr/libexec/PlistBuddy -c "Delete :UISupportsDocumentBrowser" $PLIST 2>/dev/null || true
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Version
+        script: |
+          cd ios/App
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+          agvtool new-marketing-version 1.0.0
+      - name: Build IPA
+        script: xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
