@@ -8,11 +8,11 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: SimpleAI ASC
+      app_store_connect: Codemagic
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.simpleai.bookstaxes
+        bundle_identifier: com.simpleai.accounting
       groups:
         - books_taxes
       vars:
