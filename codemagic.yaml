@@ -12,7 +12,7 @@ workflows:
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.simpleai.bookstaxes
+        bundle_identifier: com.simpleai.accounting
       groups:
         - books_taxes
       vars:
