@@ -1,5 +1,5 @@
 {
-  "appId": "com.simpleai.bookstaxes",
+  "appId": "com.simpleai.accounting",
   "appName": "Books & Taxes",
   "webDir": "dist",
   "ios": { "contentInset": "never", "backgroundColor": "#f4f2ec" }
