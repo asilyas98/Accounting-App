@@ -8,11 +8,11 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: Codemagic
+      app_store_connect: SimpleAI ASC
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.simpleai.accounting
+        bundle_identifier: com.simpleai.bookstaxes
       groups:
         - books_taxes
       vars:
@@ -34,7 +34,7 @@ workflows:
       - name: Add iOS platform (first build only — nothing to run on Windows)
         script: |
           if [ ! -d ios ]; then npx cap add ios --packagemanager CocoaPods; fi
-      - name: Xcode fixes (sandboxing + pod bundle signing)
+      - name: Xcode fixes (iOS 15 minimum, sandboxing, pod signing)
         script: bash scripts/ios-prepare.sh
       - name: Sync + icons
         script: |
@@ -60,7 +60,7 @@ workflows:
           xcode-project build-ipa \
             --workspace "$XCODE_WORKSPACE" \
             --scheme "$XCODE_SCHEME" \
-            --archive-xcargs "ENABLE_USER_SCRIPT_SANDBOXING=NO" \
+            --archive-xcargs "ENABLE_USER_SCRIPT_SANDBOXING=NO IPHONEOS_DEPLOYMENT_TARGET=15.0" \
           || { echo "===== xcodebuild errors ====="; grep -h -E "error:|\*\* ARCHIVE FAILED|Sandbox:|requires a development team|provisioning profile" /tmp/xcodebuild_logs/*.log | head -60; exit 1; }
     artifacts:
       - build/ios/ipa/*.ipa
